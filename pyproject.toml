@@ -1,0 +1,59 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pixelpet-ai"
+version = "1.0.0"
+description = "Пиксельный кот для анализа документов на рабочем столе Windows"
+requires-python = ">=3.10"
+dependencies = [
+    "PySide6-Essentials>=6.8,<7",
+    "httpx>=0.27,<1",
+    "pydantic>=2.10,<3",
+    "pypdf>=6.1,<7",
+    "python-docx>=1.2,<2",
+    "python-dotenv>=1.1,<2",
+    "python-pptx>=1.0.2,<2",
+]
+
+[project.scripts]
+pixelpet = "pixelpet.__main__:main"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.16",
+    "pytest>=8.4",
+    "ruff>=0.12",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pixelpet"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"assets" = "pixelpet/assets"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+
+[tool.ruff.format]
+line-ending = "lf"
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+files = ["src", "tests"]
+mypy_path = "src"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"
