@@ -119,7 +119,7 @@ def _read_local(
             data = json.loads(line)
             if not isinstance(data, dict) or "error" in data or type(data.get("done")) is not bool:
                 raise ValueError
-            content = data["response"] if "response" in data else data["message"]["content"]
+            content = data["message"]["content"]
             if not isinstance(content, str):
                 raise ValueError
             if content:
@@ -163,7 +163,6 @@ def _local_request(
     if system == _FACT_SYSTEM:
         del schema["properties"]["source"]
     schema["required"] = list(schema["properties"])
-    endpoint = "chat"
     payload: dict[str, object] = {
         "model": settings.model,
         "messages": [
@@ -182,34 +181,9 @@ def _local_request(
             "num_predict": 960,
         },
     }
-    if settings.model == "deepseek-r1:1.5b":
-        endpoint = "generate"
-        del payload["messages"]
-        safe_document = document.replace("<", r"\u003c").replace(">", r"\u003e")
-        payload["raw"] = True
-        instruction = "Ответь на question. Верни JSON по заданной схеме."
-        if output is Analysis:
-            instruction = (
-                "Составь подробный конспект этого текста в JSON. Сохрани факты, цифры и даты."
-            )
-            schema["properties"]["title"]["maxLength"] = 60
-            schema["properties"]["summary"]["maxLength"] = 700
-            for field in ("key_points", "conclusions", "tasks"):
-                schema["properties"][field]["items"]["maxLength"] = 240
-                schema["properties"][field]["maxItems"] = 3 if field == "conclusions" else 6
-        payload["prompt"] = (
-            f"<｜begin▁of▁sentence｜>{system}\n<｜User｜>{safe_document}\n"
-            f"{instruction}<｜Assistant｜><think>\n\n</think>\n\n"
-        )
-        payload["options"] = {
-            "temperature": 0,
-            "num_ctx": 8192,
-            "num_predict": 960,
-            "repeat_penalty": 1.16,
-        }
     with httpx.stream(
         "POST",
-        f"{settings.base_url.rstrip('/')}/{endpoint}",
+        f"{settings.base_url.rstrip('/')}/chat",
         json=payload,
         timeout=httpx.Timeout(90.0, connect=5.0),
         trust_env=False,
